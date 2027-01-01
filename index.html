@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SURYA MIXING</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#140f28">
+<meta name="claude:search" content="A dark-themed bass studio for phones and desktops. Load separated bass and no-bass audio files, play them in sync, mute or boost the bass, and play eight synthesized 808 pads.">
+<style>
+:root{color-scheme:dark;--bg:#1c1830;--panel:#2a2547;--line:#474070;--text:#f1eefc;--mute:#aca5cf;--amber:#ffb547;--teal:#4fd6c4}
+*{box-sizing:border-box}
+:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Trebuchet MS",system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:20px 14px 40px}
+h1{font-size:2rem;letter-spacing:-.02em;margin:0 0 14px}
+h2{font-size:1.1rem;margin:0 0 8px}
+section{background:var(--panel);border-radius:14px;padding:16px;margin-bottom:12px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.two section{margin:0 0 12px}
+label{display:block;color:var(--mute);margin-top:8px}
+output{float:right;color:var(--text)}
+input[type=range]{width:100%;accent-color:var(--amber);height:28px}
+button,select,input[type=file]{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 14px;max-width:100%}
+button{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}button:disabled{opacity:.4}
+button[aria-pressed=true]{background:var(--amber);color:var(--bg)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.pad{aspect-ratio:1;border-radius:12px;border-bottom:6px solid #151225;background:#4a437a;touch-action:none;user-select:none;-webkit-user-select:none;font-size:1.3rem;font-weight:bold}
+.pad small{display:block;font-size:.8rem;color:var(--mute)}
+.pad.hit{background:var(--teal);color:var(--bg);transform:translateY(3px);border-bottom-width:3px}
+.pad.hit small{color:var(--bg)}
+.eq{display:grid;grid-template-columns:repeat(10,1fr);text-align:center;margin-bottom:10px}
+.eq label{margin:0;font-size:.75rem}
+.eq output{float:none;display:block}
+.eq input[type=range]{writing-mode:vertical-lr;direction:rtl;width:28px;height:170px;touch-action:none}
+.help{padding-left:18px;color:var(--mute);font-size:.85rem}
+body{background:radial-gradient(90% 40% at 0 0,#5b1f7a,transparent),radial-gradient(90% 40% at 100% 30%,#0f5f78,transparent),#140f28;min-height:100vh}
+h1{background:linear-gradient(90deg,#ff4fd8,#ffd23f,#3ff2e0);-webkit-background-clip:text;background-clip:text;color:transparent}
+#viz{width:100%;height:80px;display:block;margin-bottom:12px}
+section{background:#241d45e6;border:1px solid #7b5cff88;box-shadow:0 0 18px #7b5cff44}
+h2{color:#3ff2e0}
+button{background:linear-gradient(135deg,#7b2ff7,#f107a3);border:0;font-weight:bold}
+button[aria-pressed=true]{background:linear-gradient(135deg,#ffd23f,#ff7a18);color:#1c1030}
+input[type=range]{accent-color:#ff4fd8}
+.eq label:nth-child(even) input{accent-color:#3ff2e0}
+#pads .pad{--h:320;background:linear-gradient(160deg,hsl(var(--h) 90% 55%),hsl(var(--h) 80% 30%));color:#fff;text-shadow:0 1px 3px #000;box-shadow:0 0 14px hsl(var(--h) 90% 55%/.55)}
+#pads .pad small{color:#fff}
+#pads .pad:nth-child(2){--h:280}#pads .pad:nth-child(3){--h:245}#pads .pad:nth-child(4){--h:205}
+#pads .pad:nth-child(5){--h:170}#pads .pad:nth-child(6){--h:130}#pads .pad:nth-child(7){--h:35}#pads .pad:nth-child(8){--h:0}
+#pads .pad.hit{filter:brightness(1.6);box-shadow:0 0 34px hsl(var(--h) 100% 70%)}
+@media (orientation:landscape) and (min-width:600px){
+  main{max-width:1200px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+  section{margin:0}
+  h1,#viz,#turn,section:nth-of-type(-n+2){grid-column:1/-1}
+}
+#turn{margin-bottom:12px}
+@media (orientation:portrait){
+  main.turned{position:fixed;z-index:5;top:0;left:100vw;width:100vh;height:100vw;width:100dvh;left:100dvw;height:100dvw;max-width:none;margin:0;padding:14px;overflow:auto;transform:rotate(90deg);transform-origin:top left;background:#140f28;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-content:start;align-items:start}
+  main.turned section{margin:0}
+  main.turned h1,main.turned #viz,main.turned #turn,main.turned section:nth-of-type(-n+2){grid-column:1/-1}
+}
+.deck{display:flex;flex-direction:column;gap:12px;min-width:0;margin-bottom:12px}
+.deck section{margin:0}
+.disc{width:130px;aspect-ratio:1;border-radius:50%;margin:0 auto;border:3px solid var(--c);box-shadow:0 0 22px var(--c);background:radial-gradient(circle,var(--c) 0 17%,transparent 18%),conic-gradient(#fff3,#0000 15%,#0000 50%,#fff3 65%,#0000 80%),repeating-radial-gradient(circle,#111 0 3px,#2b2b35 4px 5px);display:grid;place-items:center;font-weight:bold;color:#140f28;animation:spin 1.8s linear infinite paused}
+main.playing .disc{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.disc{animation:none}}
+.pad.dlg{outline:3px dashed #fff;outline-offset:-7px}
+/* ---- refined studio look ---- */
+body{background:#15131f;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#f2f0fa;font-size:1.05rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;margin:6px 0 14px}
+h1::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffb020;margin-right:10px}
+section{background:#1e1c2b;border:1px solid #322f47;box-shadow:none;border-radius:12px}
+h2{color:#8f93ab;font-size:.75rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+label,.help{color:#a4a8bd}
+output{color:#f2f0fa;font-variant-numeric:tabular-nums}
+button,select,input[type=file]{background:#2a2840;border:1px solid #3d3a58;color:#f2f0fa;font-weight:600;box-shadow:none}
+select,input[type=file]{font-weight:400}
+button[aria-pressed=true]{background:#ffb020;border-color:#ffb020;color:#1a1300}
+input[type=range]{accent-color:#ffb020}
+.eq label:nth-child(n) input[type=range]{accent-color:#2dd4bf}
+#pads .pad{background:#2a2840;color:#f2f0fa;text-shadow:none;font-weight:600;border:1px solid #3d3a58;border-bottom:6px solid #0e0d15;box-shadow:inset 0 4px 0 hsl(var(--h) 70% 55%)}
+#pads .pad small{color:#8f93ab}
+#pads .pad.hit{filter:none;background:hsl(var(--h) 70% 48%);color:#fff;border-bottom-width:3px;box-shadow:0 0 16px hsl(var(--h) 80% 55%/.5)}
+#pads .pad.hit small{color:#fff}
+.disc{box-shadow:none;border-width:2px}
+@media (orientation:portrait){main.turned{background:#15131f}}
+/* ---- always landscape, compact ---- */
+@media (orientation:landscape){
+  main{padding:10px 14px 24px}
+  section{padding:10px 12px}
+  h1{margin:0 0 8px}
+  label{margin-top:4px}
+  .disc{width:76px;font-size:.7rem}
+  #pads{gap:8px}
+  #pads .pad{aspect-ratio:1.5;font-size:1.05rem}
+  .eq input[type=range]{height:120px}
+}
+@media (orientation:portrait){
+  main.turned{padding:10px 14px}
+  main.turned section{padding:10px 12px}
+  main.turned h1{margin:0 0 8px}
+  main.turned label{margin-top:4px}
+  main.turned .disc{width:76px;font-size:.7rem}
+  main.turned #pads{gap:8px}
+  main.turned #pads .pad{aspect-ratio:1.5;font-size:1.05rem}
+  main.turned .eq input[type=range]{height:120px}
+}
+/* ---- pro console look ---- */
+main{--ac:#ffb020}
+.deck{--ac:#2dd4bf}.deck+.deck{--ac:#ffb020}
+#seek{--ac:#2dd4bf}
+body{background:radial-gradient(70% 45% at 15% 0,#2b1e57aa,transparent),radial-gradient(60% 45% at 95% 100%,#0e4656aa,transparent),#0f0e17}
+h1{color:#fff;font-weight:700;text-shadow:0 0 6px #fff8,0 0 18px #ffb020,0 0 34px #ffb02088}
+h1::before{box-shadow:0 0 10px #ffb020,0 0 20px #ffb020}
+section{background:linear-gradient(180deg,#252238,#191726);border:1px solid #3a3660;box-shadow:inset 0 1px 0 #ffffff14,0 8px 22px #000a}
+h2{color:#dfe3f5;text-shadow:0 0 10px var(--ac)}
+h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ac);box-shadow:0 0 9px var(--ac),0 0 18px var(--ac);margin-right:9px}
+label:has(input[type=range]){text-transform:uppercase;font-size:.72rem;letter-spacing:.09em}
+output{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--ac);text-shadow:0 0 8px var(--ac)}
+#time{color:#fff;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.05rem;text-shadow:0 0 10px #2dd4bf}
+#status{text-shadow:0 0 8px #2dd4bf66}
+button{background:linear-gradient(180deg,#34304f,#22203a);border:1px solid #4a4675;box-shadow:inset 0 1px 0 #ffffff1c,0 2px 6px #0008;text-shadow:0 0 8px #fff5}
+button[aria-pressed=true]{background:linear-gradient(180deg,#ffc44d,#ff9a00);border-color:#ffd27a;color:#1a1000;text-shadow:none;box-shadow:0 0 16px #ffb020aa,inset 0 1px 0 #fff8}
+#play:not(:disabled){border-color:#2dd4bf;box-shadow:0 0 14px #2dd4bf88}
+select,input[type=file]{background:#12101e;border-color:#4a4675}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:30px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(#07060c,#2b2846);box-shadow:inset 0 1px 3px #000,0 0 0 1px #3a3660}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff,var(--ac) 55%,#3a3660);box-shadow:0 0 12px var(--ac),0 2px 4px #000}
+.eq input[type=range]{-webkit-appearance:auto;appearance:auto;background:none;filter:drop-shadow(0 0 5px var(--ac))}
+.eq label:nth-child(n) input[type=range]{accent-color:var(--ac)}
+#pads .pad{background:linear-gradient(180deg,#34304f,#1f1d34);border:1px solid #4a4675;border-bottom:6px solid #0a0910;text-shadow:0 0 8px hsl(var(--h) 100% 70%);box-shadow:inset 0 4px 0 hsl(var(--h) 80% 58%),0 0 12px hsl(var(--h) 90% 55%/.35)}
+#pads .pad.hit{background:hsl(var(--h) 80% 50%);text-shadow:0 0 10px #fff;box-shadow:0 0 28px hsl(var(--h) 100% 60%),inset 0 0 14px #fff6}
+.disc{box-shadow:0 0 20px var(--c),inset 0 0 14px #000}
+#viz{background:#0b0a12;border:1px solid #3a3660;border-radius:10px;padding:6px;box-shadow:inset 0 0 16px #000,0 0 14px #2dd4bf22}
+/* ---- refined sliders and dialogue pad ---- */
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--ac) var(--p,0%),transparent var(--p,0%)),repeating-linear-gradient(90deg,#4a4675 0 1px,#0b0a12 1px 10%);box-shadow:inset 0 1px 3px #000,0 0 0 1px #3a3660}
+input[type=range]::-webkit-slider-thumb{margin-top:-8px}
+:is(#eq,#peq) label input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;filter:none;writing-mode:horizontal-tb;direction:ltr;width:120px;height:28px;margin:46px -46px;transform:rotate(-90deg)}
+.eq label{text-transform:none}
+#dlgRow{display:flex;gap:8px;margin-top:10px}
+#dlgPad{flex:1;height:60px;border-radius:12px;font-weight:700;letter-spacing:.16em;color:#f2f0fa;background:linear-gradient(180deg,#34304f,#1f1d34);border:1px solid #4a4675;border-bottom:6px solid #0a0910;text-shadow:0 0 8px #2dd4bf;box-shadow:inset 0 4px 0 #2dd4bf,0 0 14px #2dd4bf55;touch-action:none}
+#dlgPad small{margin-left:10px;color:#8f93ab;letter-spacing:0}
+#dlgPad.hit{background:#14a896;color:#fff;box-shadow:0 0 28px #2dd4bf,inset 0 0 14px #fff6}
+#dlgName{margin:6px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>SURYA MIXING</h1>
+<button id="turn" aria-pressed="false">DJ mode</button>
+<canvas id="viz" width="640" height="80" aria-hidden="true"></canvas>
+<section>
+  <label>Choose one song, or select bass.wav and no_bass.wav together <input type="file" id="song" accept="audio/*,.wav" multiple></label>
+  <p id="status" role="status">Your choice is saved on this device.</p>
+</section>
+<section>
+  <div class="row"><button id="play" disabled>Play</button><button id="stop" disabled>Stop</button><span id="time">0:00 / 0:00</span></div>
+  <input type="range" id="seek" min="0" max="1" step="0.01" value="0" disabled aria-label="Timeline">
+</section>
+<section>
+  <label>Song volume <output></output><input type="range" id="mVol" min="0" max="100" step="1" value="67"></label>
+</section>
+<section>
+  <h2>Original bass</h2>
+  <button id="mute" aria-pressed="false">Mute bass</button>
+  <label>Volume <output></output><input type="range" id="bVol" min="0" max="100" step="1" value="33"></label>
+  <label>Boost at 100 Hz (dB) <output></output><input type="range" id="boost" min="0" max="100" step="1" value="0"></label>
+</section>
+<section>
+  <h2>Song equalizer (dB)</h2>
+  <div id="eq" class="eq"></div>
+  <button id="flat">Reset to flat</button>
+  <ul class="help" lang="bn"></ul>
+</section>
+<section>
+  <h2>808 pads</h2>
+  <div class="row">
+    <select id="preset" aria-label="Bass preset">
+      <option value="deep">Deep 808</option>
+      <option value="punch">Punchy Hip-Hop Bass</option>
+      <option value="sub">Heavy Sub</option>
+    </select>
+    <select id="mode" aria-label="Pad mode">
+      <option value="hold">Hold to play</option>
+      <option value="toggle">Tap on, tap off</option>
+    </select>
+    <button id="assign" aria-pressed="false">Add my bass sound to a pad</button>
+    <input type="file" id="padFile" accept="audio/*,.wav" hidden>
+  </div>
+  <p><input type="checkbox" id="loop" checked> <label for="loop" style="display:inline">Loop added sounds</label></p>
+  <h2>Pad equalizer (dB)</h2>
+  <div id="peq" class="eq"></div>
+  <button id="pflat">Reset to flat</button>
+  <ul class="help" lang="bn"></ul>
+  <label>Pad volume <output></output><input type="range" id="pVol" min="0" max="100" step="1" value="50"></label>
+  <label>Dialogue volume <output></output><input type="range" id="dVol" min="0" max="100" step="1" value="40"></label>
+  <div id="pads"></div>
+  <div id="dlgRow"><button id="dlgPad"><span>DIALOGUE</span><small>L</small></button><button id="dlgStop">Stop</button><button id="dlgChange">Change</button></div>
+  <p id="dlgName" class="help">Tap the dialogue pad to choose a file.</p>
+  <label>Near the top of a pad is soft, near the bottom is hard. Keys A to K also play the pads.</label>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let ctx, N, buffers, sources = [], playing = false, offset = 0, startedAt = 0, dragging = false, muted = false, voice;
+
+const node = (make, params = {}) => {
+  const n = make();
+  for (const [k, v] of Object.entries(params)) n[k] instanceof AudioParam ? n[k].value = v : n[k] = v;
+  return n;
+};
+const chain = (...n) => n.reduce((a, b) => (a.connect(b), b));
+const curve = fn => Float32Array.from({length: 2049}, (_, i) => fn(i / 1024 - 1));
+
+const BANDS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+const HELP = ["31 Hz: খুব গভীর বেস আর কাঁপুনি (ফোনের স্পিকারে প্রায় শোনা যায় না)", "62 Hz: বেসের ধাক্কা", "125 Hz: বেস আর কিকের ভারী ভাব",
+  "250 Hz: উষ্ণতা, বেশি দিলে ঘোলাটে", "500 Hz: ভরাট ভাব, বেশি দিলে বাক্সের মতো আওয়াজ", "1k: কণ্ঠ সামনে আসে", "2k: কথা স্পষ্ট হয়",
+  "4k: ধার আর স্ন্যারের আঘাত", "8k: ঝকঝকে ভাব, করতাল", "16k: হালকা, চিকন হাওয়ার মতো আওয়াজ"];
+["eq", "peq"].forEach(id => BANDS.forEach((f, i) => {
+  const name = f < 1000 ? f : f / 1000 + "k";
+  $(id).insertAdjacentHTML("beforeend",
+    `<label><output></output><input type="range" id="${id}${i}" min="-100" max="100" step="1" value="0" aria-label="${f} Hz">${name}</label>`);
+}));
+document.querySelectorAll(".help").forEach(u => u.innerHTML = HELP.map(t => `<li>${t}</li>`).join(""));
+
+function audio() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: "interactive"});
+    const gain = () => ctx.createGain();
+    N = {music: gain(), mVol: gain(), pre: gain(), pVol: gain(), ppre: gain(), bass: gain(), bVol: gain(), dVol: gain()};
+    const filt = (type, frequency) => node(() => ctx.createBiquadFilter(), {type, frequency, Q: -3.01});
+    N.boost = filt("lowshelf", 100);
+    N.cut1 = filt("highpass", 10); N.cut2 = filt("highpass", 10);
+    N.lowIn = filt("lowpass", 180); N.lp2 = filt("lowpass", 180);
+    const bands = () => BANDS.map(f => node(() => ctx.createBiquadFilter(), {type: "peaking", frequency: f, Q: 1.4}));
+    N.eq = bands();
+    N.peq = bands();
+    // Transparent below 0.8, rounds off peaks above it.
+    const clip = node(() => ctx.createWaveShaper(), {oversample: "4x",
+      curve: curve(x => Math.abs(x) < .8 ? x : Math.sign(x) * (.8 + .19 * Math.tanh((Math.abs(x) - .8) / .19)))});
+    chain(N.music, N.cut1, N.cut2, N.pre);
+    chain(N.lowIn, N.lp2, N.bass, N.boost, N.bVol, N.pre);
+    // One limiter after the two song paths are summed keeps them in time.
+    const limit = node(() => ctx.createDynamicsCompressor(), {threshold: -3, ratio: 12, knee: 0, attack: .003, release: .15});
+    chain(N.pre, ...N.eq, N.mVol, limit, node(gain, {gain: .8}), clip, ctx.destination);
+    chain(N.pVol, node(() => ctx.createWaveShaper(), {oversample: "2x", curve: curve(x => Math.tanh(2.5 * x) / Math.tanh(2.5))}), N.ppre, ...N.peq, clip);
+    chain(N.dVol, clip); // dialogue stays clean: no saturation, no pad equalizer
+    N.an = node(() => ctx.createAnalyser(), {fftSize: 128, smoothingTimeConstant: .8});
+    clip.connect(N.an);
+    mix();
+  }
+  if (ctx.state !== "running") ctx.resume();
+  return ctx;
+}
+
+function mix() {
+  document.querySelectorAll("label input[type=range]").forEach(i => {
+    i.parentNode.querySelector("output").value = i.value;
+    i.style.setProperty("--p", (i.value - i.min) / (i.max - i.min) * 100 + "%");
+  });
+  if (!ctx) return;
+  const set = (p, v) => p.setTargetAtTime(+v, ctx.currentTime, .015);
+  const pct = id => $(id).value / 100;
+  set(N.mVol.gain, pct("mVol") * 1.5);
+  set(N.pVol.gain, pct("pVol") * 3);
+  set(N.dVol.gain, pct("dVol") * 3);
+  set(N.bVol.gain, muted ? 0 : pct("bVol") * 3);
+  set(N.boost.gain, pct("boost") * 18);
+  const low = buffers && buffers.length === 1 ? 180 : 10; // one full song: split at 180 Hz
+  set(N.cut1.frequency, low);
+  set(N.cut2.frequency, low);
+  // Equalizer: 100 units = 60 dB. Lower each input as bands go up, so boosting does not distort.
+  [["eq", N.pre], ["peq", N.ppre]].forEach(([id, pre]) => {
+    const db = BANDS.map((f, i) => $(id + i).value * .6);
+    db.forEach((v, i) => set(N[id][i].gain, v));
+    set(pre.gain, 10 ** (-Math.max(0, ...db) * .8 / 20));
+  });
+}
+
+// ---- synced transport ----
+const length = () => buffers ? Math.max(...buffers.map(b => b.duration)) : 0;
+const position = () => playing ? offset + Math.max(0, ctx.currentTime - startedAt) : offset;
+
+function halt() {
+  sources.forEach(s => { s.stop(); s.disconnect(); });
+  sources = [];
+  playing = false;
+  $("play").textContent = "Play";
+}
+function start() {
+  audio();
+  startedAt = ctx.currentTime + .05;
+  sources = buffers.map((buffer, i) => {
+    const s = ctx.createBufferSource();
+    s.buffer = buffer;
+    s.connect(i ? N.bass : N.music);
+    if (buffers.length === 1) s.connect(N.lowIn);
+    s.start(startedAt, offset); // same clock time, same sample offset
+    return s;
+  });
+  playing = true;
+  $("play").textContent = "Pause";
+}
+function toggle() {
+  if (!buffers) return;
+  if (playing) { offset = position(); halt(); } else start();
+}
+function seek(t) {
+  const was = playing;
+  halt();
+  offset = t;
+  if (was) start();
+}
+const fmt = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+(function tick() {
+  if (buffers) {
+    if (playing && position() >= length()) { halt(); offset = 0; }
+    if (!dragging) $("seek").value = position();
+    $("seek").style.setProperty("--p", $("seek").value / ($("seek").max || 1) * 100 + "%");
+    $("time").textContent = fmt(dragging ? +$("seek").value : position()) + " / " + fmt(length());
+  }
+  requestAnimationFrame(tick);
+})();
+
+$("play").onclick = toggle;
+$("stop").onclick = () => { halt(); offset = 0; };
+$("seek").oninput = () => dragging = true;
+$("seek").onchange = e => { dragging = false; seek(+e.target.value); };
+$("pflat").onclick = () => {
+  BANDS.forEach((f, i) => $("peq" + i).value = 0);
+  mix();
+};
+$("mute").onclick = () => {
+  muted = !muted;
+  $("mute").setAttribute("aria-pressed", muted);
+  $("mute").textContent = muted ? "Unmute bass" : "Mute bass";
+  mix();
+};
+$("flat").onclick = () => {
+  BANDS.forEach((f, i) => $("eq" + i).value = 0);
+  mix();
+};
+document.querySelectorAll("label input[type=range]").forEach(i => i.oninput = () => { audio(); mix(); });
+
+// ---- saved files (kept on this device) ----
+const db = new Promise((ok, no) => {
+  try {
+    const q = indexedDB.open("bass-studio", 1);
+    q.onupgradeneeded = () => q.result.createObjectStore("f");
+    q.onsuccess = () => ok(q.result);
+    q.onerror = () => no(q.error);
+  } catch (e) { no(e); }
+});
+db.catch(() => {});
+async function store(method, ...args) {
+  const d = await db;
+  return new Promise((ok, no) => {
+    const t = d.transaction("f", "readwrite"), q = t.objectStore("f")[method](...args);
+    t.oncomplete = () => ok(q.result);
+    t.onerror = t.onabort = () => no(t.error);
+  });
+}
+const decode = async f => audio().decodeAudioData(await f.arrayBuffer());
+
+// ---- song ----
+async function loadSong(files, save) {
+  const nb = files.find(f => /no_bass/i.test(f.name));
+  const bs = files.find(f => f !== nb && /bass/i.test(f.name));
+  const pick = nb && bs ? [nb, bs] : [files[0]];
+  $("status").textContent = "Loading.";
+  try {
+    const loaded = await Promise.all(pick.map(decode));
+    halt();
+    offset = 0;
+    buffers = loaded;
+    $("seek").max = length();
+    ["play", "stop", "seek"].forEach(id => $(id).disabled = false);
+    mix();
+    $("status").textContent = "Ready. Press Play.";
+  } catch (e) {
+    $("status").textContent = "Could not read that file. Try an MP3 or WAV.";
+    return;
+  }
+  if (save) store("put", pick, "song").catch(() => $("status").textContent += " It could not be saved on this device.");
+}
+$("song").onchange = e => { if (e.target.files.length) loadSong([...e.target.files], true); };
+
+// ---- 808 synth and custom sounds ----
+const PRESETS = {
+  deep:  {bend: 3,   drop: .05, decay: 1.6, drive: 2,   cut: 600},
+  punch: {bend: 6,   drop: .03, decay: .6,  drive: 5,   cut: 1800},
+  sub:   {bend: 1.5, drop: .08, decay: 2.2, drive: 1.1, cut: 180}
+};
+const NOTES = [["C1",32.70,"A"],["D1",36.71,"S"],["E1",41.20,"D"],["F1",43.65,"F"],["G1",49.00,"G"],["A1",55.00,"H"],["B1",61.74,"J"],["C2",65.41,"K"]];
+const samples = [];
+let assigning = false, target = 0;
+
+const voices = {}, kinds = [];
+const padEl = i => i === 8 ? $("dlgPad") : $("pads").children[i];
+const light = (i, on) => padEl(i).classList.toggle("hit", on);
+const holds = i => $("mode").value === "hold" && kinds[i] !== "dialogue";
+function release(i) {
+  (i === undefined ? Object.keys(voices) : [i]).forEach(k => {
+    const v = voices[k];
+    if (!v) return;
+    const t = ctx.currentTime, g = v.amp.gain;
+    g.cancelAndHoldAtTime ? g.cancelAndHoldAtTime(t) : g.cancelScheduledValues(t);
+    g.setTargetAtTime(0, t, .015);
+    v.src.stop(t + .1);
+    light(k, false);
+    delete voices[k];
+  });
+}
+const stopBass = () => Object.keys(voices).forEach(k => { if (kinds[k] !== "dialogue") release(k); });
+function press(i, velocity) {
+  audio();
+  const again = !!voices[i];
+  release(i);
+  // 808 notes cut each other off. Added sounds and dialogue play independently.
+  if (!samples[i]) Object.keys(voices).forEach(k => { if (!samples[k]) release(k); });
+  if (again && !holds(i)) return;
+  const t = ctx.currentTime, amp = ctx.createGain(), dlg = kinds[i] === "dialogue";
+  amp.gain.setValueAtTime(0, t);
+  amp.gain.linearRampToValueAtTime(samples[i] ? 1 : velocity, t + .008);
+  let src;
+  if (samples[i]) {
+    src = ctx.createBufferSource();
+    src.buffer = samples[i];
+    src.loop = !dlg && $("loop").checked;
+    chain(src, amp, dlg ? N.dVol : N.pVol);
+  } else {
+    const p = PRESETS[$("preset").value], f = NOTES[i][1];
+    src = ctx.createOscillator();
+    src.frequency.setValueAtTime(f * p.bend, t);
+    src.frequency.exponentialRampToValueAtTime(f, t + p.drop);
+    const sat = node(() => ctx.createWaveShaper(), {oversample: "2x",
+      curve: curve(x => Math.tanh(p.drive * x) / Math.tanh(p.drive))});
+    const lp = node(() => ctx.createBiquadFilter(), {type: "lowpass", frequency: p.cut});
+    amp.gain.setTargetAtTime(velocity * .9, t + .008, p.decay / 3); // holds until released
+    chain(src, sat, lp, amp, N.pVol);
+  }
+  const v = voices[i] = {src, amp};
+  src.onended = () => { amp.disconnect(); if (voices[i] === v) { delete voices[i]; light(i, false); } };
+  src.start(t);
+  light(i, true);
+}
+let assignKind = "bass";
+function setAssign(on, k = "bass") {
+  assigning = on;
+  assignKind = k;
+  stopBass();
+  $("assign").setAttribute("aria-pressed", on);
+  $("assign").textContent = on ? "Now tap a pad (tap here to cancel)" : "Add my bass sound to a pad";
+}
+const padName = (i, name) => {
+  if (i === 8) $("dlgName").textContent = name ? "Dialogue: " + name.slice(0, 30) : "Tap the dialogue pad to choose a file.";
+  else padEl(i).firstChild.textContent = name ? name.slice(0, 8) : NOTES[i][0];
+};
+// Raise quiet files so their loudest point is at full level.
+function normalize(buf) {
+  const data = Array.from({length: buf.numberOfChannels}, (_, c) => buf.getChannelData(c));
+  let peak = 0;
+  data.forEach(d => d.forEach(x => peak = Math.max(peak, Math.abs(x))));
+  if (peak > 0) data.forEach(d => d.forEach((x, n) => d[n] = x / peak));
+  return buf;
+}
+async function setSample(i, file, save, kind = "bass") {
+  try { samples[i] = normalize(await decode(file)); } catch (e) { $("status").textContent = "Could not read that sound."; return; }
+  kinds[i] = kind;
+  padName(i, file.name);
+  padEl(i).classList.toggle("dlg", kind === "dialogue");
+  if (save) {
+    store("put", file, "pad" + i).catch(() => $("status").textContent = "The sound works but could not be saved.");
+    store("put", kind, "kind" + i).catch(() => {});
+  }
+}
+
+NOTES.forEach(([name, , key], i) => {
+  const b = document.createElement("button");
+  b.className = "pad";
+  b.innerHTML = `<span>${name}</span><small>${key}</small>`;
+  b.onpointerdown = e => {
+    if (assigning) return;
+    b.setPointerCapture(e.pointerId);
+    const r = b.getBoundingClientRect();
+    const sideways = document.querySelector("main").classList.contains("turned") && matchMedia("(orientation: portrait)").matches;
+    const depth = sideways ? (r.right - e.clientX) / r.width : (e.clientY - r.top) / r.height;
+    press(i, .35 + .65 * Math.min(1, Math.max(0, depth)));
+  };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => { if (holds(i)) release(i); };
+  b.oncontextmenu = e => e.preventDefault();
+  b.onclick = e => {
+    if (assigning) { target = i; $("padFile").click(); }
+    else if (e.detail === 0) { press(i, .9); if (holds(i)) setTimeout(() => release(i), 500); }
+  };
+  $("pads").append(b);
+});
+
+$("assign").onclick = () => setAssign(!assigning, "bass");
+const chooseDialogue = () => { target = 8; assignKind = "dialogue"; $("padFile").click(); };
+$("dlgPad").onpointerdown = () => { if (samples[8]) press(8, 1); };
+$("dlgPad").onclick = e => { if (!samples[8]) chooseDialogue(); else if (e.detail === 0) press(8, 1); };
+$("dlgPad").oncontextmenu = e => e.preventDefault();
+$("dlgChange").onclick = chooseDialogue;
+$("dlgStop").onclick = () => release(8);
+$("padFile").onchange = e => {
+  if (e.target.files[0]) setSample(target, e.target.files[0], true, assignKind);
+  e.target.value = "";
+  setAssign(false);
+};
+$("mode").onchange = stopBass;
+
+
+addEventListener("keydown", e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === "KeyL") { if (samples[8]) press(8, 1); return; }
+  const i = NOTES.findIndex(n => e.code === "Key" + n[2]);
+  if (i >= 0) { e.preventDefault(); press(i, e.shiftKey ? .5 : .95); }
+  else if (e.code === "Space" && !["BUTTON", "INPUT"].includes(e.target.tagName)) { e.preventDefault(); toggle(); }
+});
+addEventListener("keyup", e => {
+  const i = NOTES.findIndex(n => e.code === "Key" + n[2]);
+  if (i >= 0 && holds(i)) release(i);
+});
+addEventListener("blur", stopBass);
+addEventListener("pointerup", () => { if (ctx && ctx.state !== "running") ctx.resume(); });
+mix();
+
+(async () => {
+  try {
+    for (let i = 0; i <= NOTES.length; i++) {
+      const f = await store("get", "pad" + i);
+      if (f) await setSample(i, f, false, (await store("get", "kind" + i)) || "bass");
+    }
+    const song = await store("get", "song");
+    if (song) await loadSong(song);
+  } catch (e) {}
+})();
+$("turn").onclick = () => {
+  const on = document.querySelector("main").classList.toggle("turned");
+  $("turn").setAttribute("aria-pressed", on);
+  $("turn").textContent = on ? "Exit DJ mode" : "DJ mode";
+};
+// ---- two decks: song on the left, bass on the right ----
+const cards = [...document.querySelectorAll("main section")];
+[["SONG", "#2dd4bf", [cards[2], cards[4]]], ["BASS", "#ffb020", [cards[3], cards[5]]]].forEach(([name, color, list]) => {
+  const deck = document.createElement("div");
+  deck.className = "deck";
+  deck.innerHTML = `<div class="disc" style="--c:${color}">${name}</div>`;
+  deck.append(...list);
+  document.querySelector("main").append(deck);
+});
+// ---- light bars that follow the sound ----
+const paint = $("viz").getContext("2d"), levels = new Uint8Array(64);
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+(function draw() {
+  document.querySelector("main").classList.toggle("playing", playing);
+  if (N && N.an && !calm) N.an.getByteFrequencyData(levels);
+  paint.clearRect(0, 0, 640, 80);
+  for (let i = 0; i < 40; i++) {
+    const h = 4 + levels[i] / 255 * 76;
+    paint.fillStyle = h > 60 ? "#ffb020" : "#2dd4bf";
+    paint.shadowBlur = 12;
+    paint.shadowColor = paint.fillStyle;
+    paint.fillRect(i * 16 + 2, 80 - h, 12, h);
+  }
+  requestAnimationFrame(draw);
+})();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
